@@ -1,95 +1,60 @@
-# 🎬 Movie Code Bot
+# Movie Code Bot
 
-Telegram bot: foydalanuvchi kanalda ko'rgan **film raqamini** yuboradi, bot esa shu raqamdagi filmni darhol jo'natadi.
+I post movies on my Telegram channel with a number next to each one. This bot lets people send that number and get the movie back. That's it.
 
-Python, [aiogram 3](https://docs.aiogram.dev/) va SQLite (aiosqlite) asosida yozilgan.
+Built with Python, [aiogram 3](https://docs.aiogram.dev/) and SQLite.
 
-## ✨ Imkoniyatlar
+## What it does
 
-- 🔢 **Raqam bo'yicha film** — foydalanuvchi `24` deb yozadi, bot filmni yuboradi
-- 📡 **Kanaldan avtomatik qo'shish** — kanalga video joylasangiz va izohga (caption) raqam yozsangiz, bot o'zi bazaga qo'shadi (`24`, `#24`, `Kino 24 - Titanik` hammasi ishlaydi)
-- 🛠 **Admin buyruqlari** — film qo'shish/o'chirish, ro'yxat, statistika
-- 📢 **Broadcast** — barcha foydalanuvchilarga xabar yuborish va **48 soat ichida bekor qilish** (`/undo`)
-- 🔎 **Qidiruv tarixi** — kim qaysi raqamni qidirgani va qachon
-- 🚫 **Bloklaganlar ro'yxati** — botni kim bloklagani saqlanadi
-- 🕒 Vaqtlar **Toshkent vaqtida** (UTC+5) saqlanadi
+- Someone sends `24`, the bot sends movie #24
+- Post a video in your channel with the number in the caption and the bot saves it by itself
+- Admin commands to add, delete and list movies
+- Broadcast a message to everyone, and undo it within 48 hours
+- See who searched for what, and who blocked the bot
 
-> Videoning o'zi serverda saqlanmaydi — bazada faqat Telegram `file_id` (matn) turadi, shuning uchun disk deyarli to'lmaydi.
+Videos stay on Telegram's servers. The bot only stores a small text `file_id`, so it uses almost no disk space.
 
-## 📁 Loyiha tuzilishi
+## Quick start
 
-```
-movie-bot/
-├── bot.py            # kirish nuqtasi
-├── config.py         # .env ni o'qiydi
-├── database.py       # aiosqlite so'rovlari
-├── states.py         # /add va /broadcast uchun FSM holatlari
-├── handlers/
-│   ├── admin.py      # admin buyruqlari
-│   ├── channel.py    # kanaldan avtomatik qo'shish
-│   └── user.py       # /start va raqam bo'yicha qidiruv
-├── requirements.txt
-└── .env.example
+```bash
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-## 🚀 O'rnatish
+Create a `.env` file:
 
-1. [@BotFather](https://t.me/BotFather) orqali bot yarating va tokenni oling.
-2. O'zingizning Telegram ID'ingizni [@userinfobot](https://t.me/userinfobot) dan bilib oling.
-3. Kutubxonalarni o'rnating:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate        # Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-4. `.env` fayl yarating (`.env.example` dan nusxa oling):
-   ```env
-   BOT_TOKEN=123456:ABC-sizning-tokeningiz
-   ADMIN_IDS=123456789
-   DB_PATH=movies.db
-   CHANNEL_ID=-1001234567890
-   ```
-5. Ishga tushiring:
-   ```bash
-   python bot.py
-   ```
+```env
+BOT_TOKEN=your-token-from-botfather
+ADMIN_IDS=your-telegram-id
+DB_PATH=movies.db
+CHANNEL_ID=-1001234567890
+```
 
-### Kanaldan avtomatik qo'shishni yoqish
+Then run `python bot.py`.
 
-1. Botni kanalingizga **admin** qilib qo'shing.
-2. Kanal ID'sini oling (kanaldan biror xabarni [@getidsbot](https://t.me/getidsbot) ga forward qiling) va `.env` dagi `CHANNEL_ID` ga yozing.
-3. Kanalga video joylang, izohda raqam bo'lsin — bot o'zi saqlaydi.
+To get movies in automatically, add the bot to your channel as an admin and put the channel ID in `CHANNEL_ID`.
 
-## 🤖 Buyruqlar
+## Commands
 
-**Foydalanuvchi**
+Users: `/start`, or just send a number.
 
-| Buyruq | Vazifasi |
+Admins (set in `ADMIN_IDS`):
+
+| Command | What it does |
 |---|---|
-| `/start` | Botni ishga tushirish |
-| `24` (istalgan raqam) | Shu raqamdagi filmni olish |
+| `/add` | Add a movie |
+| `/delete <number>` | Delete a movie |
+| `/list`, `/count` | List movies, count them |
+| `/stats` | Users and movies at a glance |
+| `/recent`, `/history <user_id>` | See searches |
+| `/blocked` | Who blocked the bot |
+| `/broadcast`, `/undo <id>` | Message everyone, take it back |
+| `/cancel` | Cancel what you're doing |
 
-**Admin** (faqat `ADMIN_IDS` dagilar uchun)
+## Running it 24/7
 
-| Buyruq | Vazifasi |
-|---|---|
-| `/add` | Film qo'shish (raqam → video) |
-| `/delete <raqam>` | Filmni o'chirish |
-| `/list` | Barcha filmlar ro'yxati |
-| `/count` | Filmlar soni |
-| `/stats` | Faol / bloklangan foydalanuvchilar va filmlar soni |
-| `/blocked` | Botni bloklaganlar ro'yxati |
-| `/recent` | Oxirgi 30 ta qidiruv |
-| `/history <user_id>` | Bitta foydalanuvchining qidiruv tarixi |
-| `/broadcast` | Hammaga xabar yuborish |
-| `/undo <broadcast_id>` | Broadcast'ni o'chirish (48 soat ichida) |
-| `/cancel` | Jarayonni bekor qilish |
-
-## ☁️ Serverda 24/7 ishlatish (Ubuntu + systemd)
-
-Bot long polling ishlatadi, shuning uchun doimiy ishlab turadigan jarayon kerak.
-
-`/etc/systemd/system/moviebot.service`:
+On an Ubuntu server, run it as a systemd service so it restarts on its own:
 
 ```ini
 [Unit]
@@ -97,32 +62,17 @@ Description=Movie Telegram Bot
 After=network.target
 
 [Service]
-Type=simple
 User=ubuntu
 WorkingDirectory=/home/ubuntu/movie-bot
 ExecStart=/home/ubuntu/movie-bot/venv/bin/python bot.py
 Restart=always
-RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable moviebot
-sudo systemctl start moviebot
-journalctl -u moviebot -f     # loglar
-```
+To update: `git pull && sudo systemctl restart moviebot`
 
-Kodni yangilash:
+## Heads up
 
-```bash
-git pull
-sudo systemctl restart moviebot
-```
-
-## ⚠️ Muhim
-
-- `.env` va `movies.db` fayllarini **GitHub'ga yuklamang** — `.gitignore` ga qo'shing (ichida token va foydalanuvchilar ma'lumoti bor).
-- Serverda `movies.db` ni o'chirmang va ustiga yozmang — barcha filmlar va tarix shu yerda.
+Don't commit `.env` or `movies.db`. They hold your bot token and your users' data.
